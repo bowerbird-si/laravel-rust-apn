@@ -1,0 +1,40 @@
+[package]
+name = "laravel-rust-apn-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
+base64 = "0.22"
+libfuzzer-sys = "0.4"
+laravel-rust-apn = { path = "../crates/laravel-rust-apn", default-features = false }
+reqwest = { version = "0.13", default-features = false }
+serde_json = "1"
+
+[[bin]]
+name = "device_token_and_headers"
+path = "fuzz_targets/device_token_and_headers.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "p8_key_and_jwt"
+path = "fuzz_targets/p8_key_and_jwt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "apns_response_and_payload"
+path = "fuzz_targets/apns_response_and_payload.rs"
+test = false
+doc = false
+bench = false

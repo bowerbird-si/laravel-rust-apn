@@ -8,4 +8,8 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ### Added
 
-- The package scaffold.
+- `ApnsSigner` and `ApnsTokenCache` implementing constant-time ES256 P-256 `.p8` PKCS#8 (PEM/DER) JWT signing (`aws-lc-rs` + `rustls-pki-types`) with fixed 64-byte `(r || s)` signatures and a thread-safe 50-minute provider token cache (`DEFAULT_TOKEN_TTL_SECS = 3_000`).
+- `ApnsClient` and `ApnsClientBuilder` targeting APNs Production and Sandbox over HTTP/2 (`reqwest` with `rustls` + `http2`), with redirects disabled (`Policy::none()`), bounded response streaming (64 KiB default), HTTPS base-URL validation, loopback-only `h2c` test mode, and redacted `Debug` output.
+- `DeviceToken`, `validate_device_token`, `device_endpoint`, `ApnsEnvironment`, `ApnsPushType`, `ApnsPriority`, `ApnsAlert`, `ApsDictionary`, `ApnsPayload`, `ApnsRequest`, `ApnsResponse`, `ApnsRejection`, `ApnsReason`, and `ApnsError` with pre-send payload size (4,096 B / 5,120 B VoIP), header, and background-priority validation plus `ApnsRejection::should_remove_token()`.
+- Default `laravel` feature adding the `Apn` notification channel (`laravel::notification::Channel`) and validated `ApnsRoute` resolving `ApnsClient` from the Laravel service container.
+- Threat model (`design/threat-model.md`) and three libFuzzer targets (`device_token_and_headers`, `p8_key_and_jwt`, `apns_response_and_payload`) with 18 committed synthetic seed corpus files.

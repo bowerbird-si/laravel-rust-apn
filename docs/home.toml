@@ -1,0 +1,101 @@
+tagline = "APNs HTTP/2 client with ES256 .p8 JWT signing, token caching, and Laravel channel."
+lead = "Sign Apple Push Notification service provider JWTs from PKCS#8 .p8 keys with constant-time ES256, cache tokens for 50 minutes, validate payloads and headers before delivery, and send over HTTP/2."
+install = "cargo add laravel-rust-apn --git https://github.com/bowerbird-si/laravel-rust-apn"
+
+[[feature]]
+title = "ES256 .p8 JWT signing"
+text = "`ApnsSigner` loads single-block PKCS#8 PEM or DER P-256 keys via `rustls-pki-types` and `aws-lc-rs`, emitting RFC 7515 compact JWS tokens with fixed 64-byte `(r || s)` signatures."
+
+[[feature]]
+title = "50-minute token cache"
+text = "`ApnsTokenCache` shares signed provider tokens across clones for 3,000 seconds by default, recovering from clock rollbacks and lock poisoning without panicking."
+
+[[feature]]
+title = "Hardened HTTP/2 client"
+text = "`ApnsClient` talks HTTP/2 to APNs Production or Sandbox with redirects disabled, bounded response streaming (64 KiB default), redacted `Debug`, and typed `ApnsRejection::should_remove_token()`."
+
+[[feature]]
+title = "Laravel 0.3 notification channel"
+text = "Default `laravel` feature provides the `Apn` channel and validated `ApnsRoute`, checking requests before sending or queueing; disable default features for standalone use."
+
+[[example]]
+title = "Sign a provider token and validate a request"
+text = "Generate a synthetic P-256 key, sign and cache an ES256 provider JWT, and validate a sandbox push request."
+lang = "rust"
+code = """
+use std::{error::Error, io};
+
+use aws_lc_rs::{
+    rand::SystemRandom,
+    signature::{
+        ECDSA_P256_SHA256_FIXED, ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair, UnparsedPublicKey,
+    },
+};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use laravel_rust_apn::{
+    ApnsEnvironment, ApnsPayload, ApnsRequest, ApnsSigner, ApnsTokenCache, DeviceToken, device_endpoint,
+};
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let der = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &SystemRandom::new())?;
+    let pair = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, der.as_ref())?;
+    let signer = ApnsSigner::from_pkcs8_der(der.as_ref(), "EXAMPLEKEY", "EXAMPLETEAM")?;
+    let jwt = ApnsTokenCache::new(signer).token()?;
+    let (claims, raw_signature) = jwt
+        .rsplit_once('.')
+        .ok_or_else(|| io::Error::other("missing JWT signature"))?;
+    let signature = URL_SAFE_NO_PAD.decode(raw_signature)?;
+    UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, pair.public_key().as_ref())
+        .verify(claims.as_bytes(), &signature)?;
+
+    let request = ApnsRequest::new(ApnsPayload::alert("Example", "A new message").badge(1));
+    request.validate()?;
+    let device = DeviceToken::new(&"ab".repeat(32))?;
+    let _endpoint = device_endpoint(ApnsEnvironment::Sandbox, device.as_str())?;
+    Ok(())
+}
+"""
+
+[[example]]
+title = "Send through the Laravel Apn channel"
+text = "Register a shared `ApnsClient` in the service container and route notifications through `Apn`."
+lang = "rust"
+code = """
+use laravel::{Application, config::Env, notification, notification::Receives};
+use laravel_rust_apn::{Apn, ApnsClient, ApnsEnvironment, ApnsPayload, ApnsRequest, ApnsRoute, ApnsSigner};
+
+struct Device(ApnsRoute);
+
+impl Receives<Apn> for Device {
+    fn route(&self) -> Option<ApnsRoute> {
+        Some(self.0.clone())
+    }
+}
+
+struct NewMessage;
+
+#[notification]
+impl NewMessage {
+    #[via(Apn)]
+    fn apns(&self, _device: &Device) -> ApnsRequest {
+        ApnsRequest::new(ApnsPayload::alert("Example", "A new message"))
+    }
+}
+
+async fn setup(pem: &str, device_token: &str) -> laravel::Result<()> {
+    let signer = ApnsSigner::from_pkcs8_pem(pem, "EXAMPLEKEY", "EXAMPLETEAM")?;
+    let client = ApnsClient::builder(signer, "com.example.app")
+        .with_environment(ApnsEnvironment::Sandbox)
+        .build()?;
+    let app = Application::configure()
+        .replace_env(Env::default())
+        .with_services(move |services| {
+            services.instance(client);
+        })
+        .create();
+    let device = Device(ApnsRoute::single(device_token)?);
+    app.boot().await?;
+    app.scope(async || notification::to(&device).send(NewMessage).await)
+        .await
+}
+"""

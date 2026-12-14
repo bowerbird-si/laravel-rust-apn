@@ -4,42 +4,46 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-apn/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-apn/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/docs/index.md) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
-Apple Push Notification service (APNs) HTTP/2 client with ES256 .p8 JWT signing and token caching for Laravel for Rust.
-
-**Status:** in development, not released yet.
+Apple Push Notification service (APNs) HTTP/2 client with ES256 `.p8` JWT signing, a 50-minute provider token cache, pre-send payload and header validation, typed APNs rejection handling, and a Laravel for Rust 0.3 notification channel (`Apn`).
 
 ## Quick start
 
-```toml
-[dependencies]
-laravel-rust-apn = { git = "https://github.com/bowerbird-si/laravel-rust-apn" }
+```shellscript
+cargo add laravel-rust-apn --git https://github.com/bowerbird-si/laravel-rust-apn
 ```
 
 ```rust
-//! Quick start: the README shows this program, and CI builds and runs it.
+use laravel_rust_apn::{
+    ApnsClient, ApnsEnvironment, ApnsError, ApnsPayload, ApnsRequest, ApnsSigner,
+};
 
-fn main() {
-    println!("laravel-rust-apn {}", laravel_rust_apn::version());
+async fn send_push(pem: &str, device_token: &str) -> Result<(), ApnsError> {
+    let signer = ApnsSigner::from_pkcs8_pem(pem, "EXAMPLEKEY", "EXAMPLETEAM")?;
+    let client = ApnsClient::builder(signer, "com.example.app")
+        .with_environment(ApnsEnvironment::Sandbox)
+        .build()?;
+    let request = ApnsRequest::new(ApnsPayload::alert("Example", "A new message").badge(1));
+    let _response = client.send(device_token, &request).await?;
+    Ok(())
 }
 ```
 
-The same program is [`crates/laravel-rust-apn/examples/quickstart.rs`](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/crates/laravel-rust-apn/examples/quickstart.rs);
-CI builds and runs it.
+See the [compiled quick-start example](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/crates/laravel-rust-apn/examples/quickstart.rs) and the [Laravel channel example](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/crates/laravel-rust-apn/examples/laravel.rs).
 
 ## Installation and configuration
 
-See the [guide](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/docs/index.md).
+See the [getting started guide](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/docs/getting-started.md) for Laravel 0.3 `Apn` channel setup, [cookbook](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/docs/cookbook.md) for direct client usage and `--no-default-features`, and [security guide](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/docs/security.md) for `.p8` key and token hardening.
 
 ## Compatibility
 
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-apn` | none | — | — | 1.99 |
+| `laravel-rust-apn` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-1 tests (counted by `kit readme`)
+20 tests · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
@@ -49,12 +53,12 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/docs/
 
 Issues and pull requests are welcome, of any size: bug reports, failing test cases, docs fixes, new
 features. Contributions written with AI coding agents are welcome too; please say what you checked. Run
-`scripts/kit ci` before opening a pull request, and see [CONTRIBUTING.md](CONTRIBUTING.md). If you aren't
+`scripts/kit ci` before opening a pull request, and see [CONTRIBUTING.md](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/CONTRIBUTING.md). If you aren't
 sure, open an issue first.
 
 ## Credits
 
-Built for Laravel for Rust.
+Built for Laravel for Rust. Implements Apple's [APNs HTTP/2 Provider API](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns).
 
 ## Status and licence
 

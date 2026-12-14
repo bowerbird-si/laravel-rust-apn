@@ -22,3 +22,25 @@ mod tests {
         assert_eq!(super::version(), env!("CARGO_PKG_VERSION"));
     }
 }
+
+mod client;
+mod error;
+mod payload;
+mod request;
+mod response;
+mod signer;
+
+#[cfg(feature = "laravel")]
+mod integration;
+
+pub use client::{ApnsClient, ApnsClientBuilder};
+pub use error::ApnsError;
+#[cfg(feature = "laravel")]
+pub use integration::{Apn, ApnsRoute};
+pub use payload::{ApnsAlert, ApnsPayload, ApsDictionary};
+pub use request::{
+    ApnsEnvironment, ApnsPriority, ApnsPushType, ApnsRequest, DeviceToken, device_endpoint,
+    validate_device_token,
+};
+pub use response::{ApnsReason, ApnsRejection, ApnsResponse};
+pub use signer::{ApnsSigner, ApnsTokenCache, DEFAULT_TOKEN_TTL_SECS};
