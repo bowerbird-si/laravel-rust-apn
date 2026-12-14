@@ -23,8 +23,8 @@ pub enum ApnsError {
     /// The provider token could not be signed.
     #[error("could not sign APNs provider token")]
     SigningFailed,
-    /// The configured token lifetime is outside the supported range.
-    #[error("APNs token TTL must be between 1 and 3540 seconds")]
+    /// The configured token lifetime is outside the supported range (1,200–3,540 seconds).
+    #[error("APNs token TTL must be between 1200 and 3540 seconds")]
     InvalidTokenTtl,
     /// The token cache lock was poisoned.
     #[error("APNs token cache lock was poisoned")]

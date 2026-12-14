@@ -2,12 +2,16 @@
 
 ## Send directly with `ApnsClient` and prune invalid tokens
 
-Use `ApnsClient::send` directly when you want structured `ApnsResponse` headers (`apns_id`, `apns_unique_id`) or immediate token-pruning decisions from `ApnsRejection::should_remove_token()`:
+Use `ApnsClient::send` directly when you want structured `ApnsResponse` headers (`apns_id`, `apns_unique_id`) or token-pruning decisions from `ApnsRejection::should_remove_token()` (this example also depends on `serde_json`):
 
 ```rust
-use laravel_rust_apn::{ApnsClient, ApnsError, ApnsPayload, ApnsPriority, ApnsRequest};
+use laravel_rust_apn::{ApnsClient, ApnsError, ApnsPayload, ApnsPriority, ApnsReason, ApnsRequest};
 
-async fn send_alert(client: &ApnsClient, device_token: &str) -> Result<(), ApnsError> {
+async fn send_alert(
+    client: &ApnsClient,
+    device_token: &str,
+    registered_at_ms: i64,
+) -> Result<(), ApnsError> {
     let mut request = ApnsRequest::new(
         ApnsPayload::alert("Build finished", "Deployment succeeded")
             .badge(1)
@@ -23,7 +27,14 @@ async fn send_alert(client: &ApnsClient, device_token: &str) -> Result<(), ApnsE
             Ok(())
         }
         Err(ApnsError::Rejected(rejection)) if rejection.should_remove_token() => {
-            // Delete the dead token (`BadDeviceToken`, `Unregistered`, or `DeviceTokenNotForTopic`).
+            // Confirm the token belongs to the configured environment and topic before deleting.
+            // For `410 Unregistered`, compare `rejection.timestamp` against your stored
+            // registration timestamp so a freshly re-registered token is not removed.
+            let stale_unregistered = rejection.reason != ApnsReason::Unregistered
+                || rejection
+                    .timestamp
+                    .is_none_or(|ts| ts >= registered_at_ms);
+            let _should_prune = stale_unregistered;
             Ok(())
         }
         Err(error) => Err(error),
@@ -33,7 +44,7 @@ async fn send_alert(client: &ApnsClient, device_token: &str) -> Result<(), ApnsE
 
 ## Send a silent background notification
 
-Apple forbids priority `10` (`ApnsPriority::Immediate`) on background pushes. Use `ApnsPayload::background()` with `ApnsPushType::Background` and `ApnsPriority::ConservePower`:
+Apple requires `apns-priority: 5` (`ApnsPriority::ConservePower`) and `content-available: 1` without `alert`, `sound`, or `badge` on background pushes (this example also depends on `serde_json`):
 
 ```rust
 use laravel_rust_apn::{ApnsPayload, ApnsPriority, ApnsPushType, ApnsRequest};
@@ -64,7 +75,7 @@ fn build_standalone_client(pem: &str, env_name: &str) -> Result<ApnsClient, Apns
     let signer = ApnsSigner::from_pkcs8_pem(pem, "EXAMPLEKEY", "EXAMPLETEAM")?;
     ApnsClient::builder(signer, "com.example.app")
         .with_environment(environment)
-        .with_token_ttl_secs(2_700)?
+        .with_token_ttl_secs(2_700)
         .build()
 }
 ```

@@ -13,7 +13,7 @@
 
 - Use `ApnsEnvironment::Production` (`https://api.push.apple.com`) or `ApnsEnvironment::Sandbox` (`https://api.sandbox.push.apple.com`). Only use `with_base_url` with a trusted `https://` origin; `with_insecure_loopback_base_url` is strictly for local HTTP/2 mock tests.
 - `ApnsClient` disables HTTP redirects (`Policy::none()`) so your provider JWT is never forwarded to another origin, and caps response reads (64 KiB default).
-- Validate device tokens with `DeviceToken::new` when registering devices, bind tokens to authenticated users, and delete tokens when `ApnsRejection::should_remove_token()` returns `true` (`BadDeviceToken`, `Unregistered`, or `DeviceTokenNotForTopic`).
+- Validate device tokens with `DeviceToken::new` when registering devices and bind tokens to authenticated users. When `ApnsRejection::should_remove_token()` returns `true` (`BadDeviceToken`, `Unregistered`, or `DeviceTokenNotForTopic`), scope removal to the failed registration's topic and environment (since `BadDeviceToken` can indicate an environment mismatch and `DeviceTokenNotForTopic` is topic-specific), and for `410 Unregistered` check `rejection.timestamp` so a token refreshed after that timestamp is preserved.
 - Treat APNs push payloads as visible on lock screens and routed through Apple's infrastructure: avoid placing secrets or sensitive personal data in alert text or custom fields.
 
 See the [threat model](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/design/threat-model.md) for the full asset and control breakdown.

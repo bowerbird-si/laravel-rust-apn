@@ -81,7 +81,10 @@ impl fmt::Debug for DeviceToken {
     }
 }
 
-/// Trim ASCII whitespace and normalize 64–256 even-length ASCII hexadecimal characters.
+/// Trim ASCII whitespace and normalize an even-length ASCII hexadecimal device token.
+///
+/// Apple treats device tokens as variable-length binary values; this crate enforces a
+/// 64–256 hex-character (32–128 byte) safety bound.
 pub fn validate_device_token(raw: &str) -> Result<String, ApnsError> {
     let token = raw.trim_ascii();
     if !(64..=256).contains(&token.len())
@@ -117,10 +120,6 @@ pub enum ApnsPushType {
     Complication,
     /// File provider update.
     Fileprovider,
-    /// Mobile device management command.
-    Mdm,
-    /// Live Activity update.
-    Liveactivity,
     /// Push to Talk update.
     Pushtotalk,
 }
@@ -135,8 +134,6 @@ impl ApnsPushType {
             Self::Voip => "voip",
             Self::Complication => "complication",
             Self::Fileprovider => "fileprovider",
-            Self::Mdm => "mdm",
-            Self::Liveactivity => "liveactivity",
             Self::Pushtotalk => "pushtotalk",
         }
     }
@@ -263,8 +260,16 @@ impl ApnsRequest {
             headers.insert("apns-expiration", HeaderValue::from(expiration));
         }
         let priority = if self.push_type == ApnsPushType::Background {
-            if self.priority == Some(ApnsPriority::Immediate) {
+            if matches!(self.priority, Some(ApnsPriority::Immediate | ApnsPriority::Low)) {
                 return Err(ApnsError::InvalidRequest { field: "priority" });
+            }
+            let aps = self.payload.aps();
+            if aps.content_available != Some(1)
+                || aps.alert.is_some()
+                || aps.sound.is_some()
+                || aps.badge.is_some()
+            {
+                return Err(ApnsError::InvalidRequest { field: "payload" });
             }
             Some(self.priority.unwrap_or(ApnsPriority::ConservePower))
         } else {

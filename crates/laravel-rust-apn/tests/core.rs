@@ -79,6 +79,14 @@ fn pem_and_der_sign_valid_compact_es256() -> TestResult {
         ApnsSigner::from_pkcs8_pem(&format!("{pem}{pem}"), "EXAMPLEKEY", "EXAMPLETEAM"),
         Err(ApnsError::InvalidPrivateKey)
     ));
+    let extra_sec1 = format!("{pem}-----BEGIN EC PRIVATE KEY-----\nAAAA\n-----END EC PRIVATE KEY-----\n");
+    let extra_cert = format!("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n{pem}");
+    for mixed in [extra_sec1, extra_cert] {
+        assert!(matches!(
+            ApnsSigner::from_pkcs8_pem(&mixed, "EXAMPLEKEY", "EXAMPLETEAM"),
+            Err(ApnsError::InvalidPrivateKey)
+        ));
+    }
     Ok(())
 }
 
@@ -129,7 +137,7 @@ fn cache_hits_expires_recovers_from_clock_rollback_and_invalidates() -> TestResu
 #[test]
 fn token_ttl_bounds_and_clone_lifetime() -> TestResult {
     let cache = ApnsTokenCache::new(signer(generate_key()?.as_ref())?);
-    for invalid in [0, 3_541, u64::MAX] {
+    for invalid in [0, 1, 1_199, 3_541, u64::MAX] {
         assert!(matches!(
             cache.clone().with_ttl_secs(invalid),
             Err(ApnsError::InvalidTokenTtl)
@@ -137,10 +145,11 @@ fn token_ttl_bounds_and_clone_lifetime() -> TestResult {
     }
     cache.clone().with_ttl_secs(3_540)?;
     assert_eq!(issued_at(&cache.token_at(3)?), 3);
-    let one_second = cache.clone().with_ttl_secs(1)?;
-    assert_eq!(issued_at(&one_second.token_at(4)?), 4);
-    assert_eq!(issued_at(&one_second.token_at(5)?), 5);
-    assert_eq!(issued_at(&cache.token_at(5)?), 3);
+    let twenty_minutes = cache.clone().with_ttl_secs(1_200)?;
+    assert_eq!(issued_at(&twenty_minutes.token_at(4)?), 4);
+    assert_eq!(issued_at(&twenty_minutes.token_at(1_203)?), 4);
+    assert_eq!(issued_at(&twenty_minutes.token_at(1_204)?), 1_204);
+    assert_eq!(issued_at(&cache.token_at(1_204)?), 3);
     Ok(())
 }
 
@@ -260,8 +269,32 @@ fn payload_byte_boundaries_and_reserved_fields() -> TestResult {
 
 #[test]
 fn rejects_invalid_request_headers() -> TestResult {
+    for bad_priority in [ApnsPriority::Immediate, ApnsPriority::Low] {
+        let mut request = ApnsRequest::new(ApnsPayload::background());
+        request.push_type = ApnsPushType::Background;
+        request.priority = Some(bad_priority);
+        assert!(matches!(
+            request.validate(),
+            Err(ApnsError::InvalidRequest { field: "priority" })
+        ));
+    }
+    for bad_payload in [
+        ApnsPayload::alert("Example", "Not silent"),
+        ApnsPayload::background().sound("default"),
+        ApnsPayload::background().badge(1),
+        ApnsPayload::background().content_available(false),
+    ] {
+        let mut request = ApnsRequest::new(bad_payload);
+        request.push_type = ApnsPushType::Background;
+        assert!(matches!(
+            request.validate(),
+            Err(ApnsError::InvalidRequest { field: "payload" })
+        ));
+    }
     let mut request = ApnsRequest::new(ApnsPayload::background());
     request.push_type = ApnsPushType::Background;
+    request.priority = Some(ApnsPriority::ConservePower);
+    request.validate()?;
     request.priority = Some(ApnsPriority::Immediate);
     assert!(matches!(
         request.validate(),

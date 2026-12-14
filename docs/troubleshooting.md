@@ -12,12 +12,12 @@
 
 ## `ApnsError::Rejected` with `ApnsReason::BadDeviceToken` or `Unregistered`
 
-- Verify you are targeting the matching `ApnsEnvironment` (`Sandbox` for Xcode/development builds, `Production` for App Store/TestFlight builds).
-- Check `rejection.should_remove_token()` (`BadDeviceToken`, `Unregistered`, `DeviceTokenNotForTopic`) and prune dead device tokens from your store.
+- Verify you are targeting the matching `ApnsEnvironment` (`Sandbox` for Xcode/development builds, `Production` for App Store/TestFlight builds) and topic before pruning on `BadDeviceToken` or `DeviceTokenNotForTopic`.
+- For `410 Unregistered`, compare `rejection.timestamp` against your stored registration timestamp so you do not delete a token that the device refreshed after the rejection.
 
-## `ApnsError::InvalidRequest { field: "priority" }` on background pushes
+## `ApnsError::InvalidRequest { field: "priority" }` or `{ field: "payload" }` on background pushes
 
-Apple prohibits `apns-priority: 10` (`ApnsPriority::Immediate`) when `apns-push-type` is `background`. Set `request.priority = Some(ApnsPriority::ConservePower)` (priority `5`) or leave `priority` unset.
+Apple requires `apns-priority: 5` (`ApnsPriority::ConservePower`) and `content-available: 1` without `alert`, `sound`, or `badge` when `apns-push-type` is `background`. Build background payloads with `ApnsPayload::background()` and set `request.priority = Some(ApnsPriority::ConservePower)` (or leave `priority` unset so it defaults to `5`).
 
 ## `ApnsError::PayloadTooLarge`
 

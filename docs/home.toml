@@ -8,7 +8,7 @@ text = "`ApnsSigner` loads single-block PKCS#8 PEM or DER P-256 keys via `rustls
 
 [[feature]]
 title = "50-minute token cache"
-text = "`ApnsTokenCache` shares signed provider tokens across clones for 3,000 seconds by default, recovering from clock rollbacks and lock poisoning without panicking."
+text = "`ApnsTokenCache` shares signed provider tokens across clones for 3,000 seconds by default (configurable between 1,200 and 3,540 seconds), recovering from clock rollbacks and returning `CachePoisoned` if the mutex is poisoned."
 
 [[feature]]
 title = "Hardened HTTP/2 client"
@@ -20,7 +20,7 @@ text = "Default `laravel` feature provides the `Apn` channel and validated `Apns
 
 [[example]]
 title = "Sign a provider token and validate a request"
-text = "Generate a synthetic P-256 key, sign and cache an ES256 provider JWT, and validate a sandbox push request."
+text = "Generate a synthetic P-256 key, sign and cache an ES256 provider JWT, and validate a sandbox push request (requires `aws-lc-rs` and `base64` alongside `laravel-rust-apn`)."
 lang = "rust"
 code = """
 use std::{error::Error, io};

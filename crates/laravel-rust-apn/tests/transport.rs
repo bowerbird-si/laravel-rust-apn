@@ -162,14 +162,16 @@ async fn maps_apns_rejections_and_uses_background_priority() -> TestResult {
 async fn redirect_target_receives_no_requests() -> TestResult {
     let redirected = Arc::new(AtomicUsize::new(0));
     let calls = redirected.clone();
-    let server = MockServer::start(move |request| {
-        if request.uri().path() == "/redirect-target" {
-            calls.fetch_add(1, Ordering::SeqCst);
-            return Response::new(Chunks::default());
-        }
+    let other_origin = MockServer::start(move |_| {
+        calls.fetch_add(1, Ordering::SeqCst);
+        Response::new(Chunks::default())
+    })
+    .await;
+    let cross_origin_target = format!("{}/redirect-target", other_origin.base_url);
+    let server = MockServer::start(move |_| {
         Response::builder()
             .status(StatusCode::TEMPORARY_REDIRECT)
-            .header("location", "/redirect-target")
+            .header("location", cross_origin_target.as_str())
             .body(Chunks::default())
             .expect("response")
     })

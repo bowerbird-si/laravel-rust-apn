@@ -1,5 +1,6 @@
 use std::{
     fmt,
+    io::Cursor,
     sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -9,11 +10,15 @@ use aws_lc_rs::{
     signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair},
 };
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use rustls_pki_types::{PrivatePkcs8KeyDer, pem::PemObject};
+use rustls_pki_types::pem::{self, SectionKind};
 use serde::Serialize;
 
 use crate::ApnsError;
 
+/// Minimum provider token lifetime in seconds (20 minutes, matching Apple's refresh interval).
+const MIN_TOKEN_TTL_SECS: u64 = 1_200;
+/// Maximum provider token lifetime in seconds (59 minutes, inside Apple's 60-minute expiry).
+const MAX_TOKEN_TTL_SECS: u64 = 3_540;
 /// Default provider token lifetime in seconds (50 minutes).
 pub const DEFAULT_TOKEN_TTL_SECS: u64 = 3_000;
 
@@ -42,21 +47,29 @@ pub struct ApnsSigner {
 }
 
 impl ApnsSigner {
-    /// Load a PEM-encoded PKCS#8 private key, such as an APNs `.p8` file.
+    /// Load a single-block PEM-encoded PKCS#8 private key, such as an APNs `.p8` file.
     pub fn from_pkcs8_pem(
         pem: &str,
         key_id: impl Into<String>,
         team_id: impl Into<String>,
     ) -> Result<Self, ApnsError> {
-        let mut iter = PrivatePkcs8KeyDer::pem_slice_iter(pem.as_bytes());
-        let first = match iter.next() {
-            Some(Ok(der)) => der,
-            Some(Err(_)) | None => return Err(ApnsError::InvalidPrivateKey),
-        };
-        if iter.next().is_some() {
+        let trimmed = pem.trim();
+        if !trimmed.starts_with("-----BEGIN PRIVATE KEY-----")
+            || !trimmed.ends_with("-----END PRIVATE KEY-----")
+            || trimmed.matches("-----BEGIN ").count() != 1
+            || trimmed.matches("-----END ").count() != 1
+        {
             return Err(ApnsError::InvalidPrivateKey);
         }
-        Self::from_pkcs8_der(first.secret_pkcs8_der(), key_id, team_id)
+        let mut cursor = Cursor::new(trimmed.as_bytes());
+        let der = match pem::from_buf(&mut cursor) {
+            Ok(Some((SectionKind::PrivateKey, der))) => der,
+            _ => return Err(ApnsError::InvalidPrivateKey),
+        };
+        if !matches!(pem::from_buf(&mut cursor), Ok(None)) {
+            return Err(ApnsError::InvalidPrivateKey);
+        }
+        Self::from_pkcs8_der(&der, key_id, team_id)
     }
 
     /// Load a DER-encoded PKCS#8 private key.
@@ -170,11 +183,11 @@ impl ApnsTokenCache {
         }
     }
 
-    /// Set a lifetime between 1 and 3,540 seconds.
+    /// Set a lifetime between 1,200 (20 minutes) and 3,540 seconds (59 minutes).
     ///
     /// Changing the lifetime starts a fresh cache, so existing clones retain their own policy.
     pub fn with_ttl_secs(mut self, ttl_secs: u64) -> Result<Self, ApnsError> {
-        if !(1..=3_540).contains(&ttl_secs) {
+        if !(MIN_TOKEN_TTL_SECS..=MAX_TOKEN_TTL_SECS).contains(&ttl_secs) {
             return Err(ApnsError::InvalidTokenTtl);
         }
         if self.ttl_secs != ttl_secs {
