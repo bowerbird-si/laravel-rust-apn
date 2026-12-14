@@ -10,7 +10,7 @@ use laravel_rust_apn::{ApnsClient, ApnsError, ApnsPayload, ApnsPriority, ApnsRea
 async fn send_alert(
     client: &ApnsClient,
     device_token: &str,
-    registered_at_ms: i64,
+    registered_at_ms: u64,
 ) -> Result<(), ApnsError> {
     let mut request = ApnsRequest::new(
         ApnsPayload::alert("Build finished", "Deployment succeeded")
@@ -28,12 +28,12 @@ async fn send_alert(
         }
         Err(ApnsError::Rejected(rejection)) if rejection.should_remove_token() => {
             // Confirm the token belongs to the configured environment and topic before deleting.
-            // For `410 Unregistered`, compare `rejection.timestamp` against your stored
-            // registration timestamp so a freshly re-registered token is not removed.
+            // For `410 Unregistered`, require `rejection.timestamp` and compare it against your
+            // stored registration timestamp so a freshly re-registered token is not removed.
             let stale_unregistered = rejection.reason != ApnsReason::Unregistered
                 || rejection
                     .timestamp
-                    .is_none_or(|ts| ts >= registered_at_ms);
+                    .is_some_and(|ts| ts >= registered_at_ms);
             let _should_prune = stale_unregistered;
             Ok(())
         }
