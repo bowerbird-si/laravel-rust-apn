@@ -1,6 +1,6 @@
 tagline = "APNs HTTP/2 client with ES256 .p8 JWT signing, token caching, and Laravel channel."
 lead = "Sign Apple Push Notification service provider JWTs from PKCS#8 .p8 keys with constant-time ES256, cache tokens for 50 minutes, validate payloads and headers before delivery, and send over HTTP/2."
-install = "cargo add laravel-rust-apn --git https://github.com/bowerbird-si/laravel-rust-apn"
+install = "cargo add laravel-rust-apn"
 
 [[feature]]
 title = "ES256 .p8 JWT signing"

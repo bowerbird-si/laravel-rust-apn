@@ -53,7 +53,7 @@ fn background_sync_request() -> Result<ApnsRequest, laravel_rust_apn::ApnsError>
 Disable default features to use `ApnsSigner`, `ApnsTokenCache`, `ApnsPayload`, `ApnsRequest`, and `ApnsClient` without depending on `laravel-rust`:
 
 ```shellscript
-cargo add laravel-rust-apn --no-default-features --git https://github.com/bowerbird-si/laravel-rust-apn
+cargo add laravel-rust-apn --no-default-features
 ```
 
 ```rust

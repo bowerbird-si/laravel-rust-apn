@@ -1,7 +1,7 @@
 # laravel-rust-apn
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-apn/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-apn/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-rust-apn/blob/main/docs/index.md) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-apn/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-apn/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-apn?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-apn) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-apn?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-apn) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
 Apple Push Notification service (APNs) HTTP/2 client with ES256 `.p8` JWT signing, a 50-minute provider token cache, pre-send payload and header validation, typed APNs rejection handling, and a Laravel for Rust 0.3 notification channel (`Apn`).
@@ -9,7 +9,7 @@ Apple Push Notification service (APNs) HTTP/2 client with ES256 `.p8` JWT signin
 ## Quick start
 
 ```shellscript
-cargo add laravel-rust-apn --git https://github.com/bowerbird-si/laravel-rust-apn
+cargo add laravel-rust-apn
 ```
 
 ```rust

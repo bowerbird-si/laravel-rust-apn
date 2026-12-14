@@ -6,6 +6,8 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
 ### Added
 
 - `ApnsSigner` and `ApnsTokenCache` implementing constant-time ES256 P-256 `.p8` PKCS#8 (PEM/DER) JWT signing (`aws-lc-rs` + `rustls-pki-types`) with fixed 64-byte `(r || s)` signatures and a thread-safe 50-minute provider token cache (`DEFAULT_TOKEN_TTL_SECS = 3_000`).

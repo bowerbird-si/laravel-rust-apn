@@ -3,7 +3,7 @@
 Install `laravel-rust-apn` alongside Laravel for Rust 0.3:
 
 ```shellscript
-cargo add laravel-rust-apn --git https://github.com/bowerbird-si/laravel-rust-apn
+cargo add laravel-rust-apn
 ```
 
 ## Register `ApnsClient` and send a Laravel notification
