@@ -6,6 +6,35 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+Requires `laravel-rust` 0.4 (was 0.3).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.4 (was 0.3).
+
+### Migration from 0.1
+
+Update both dependencies if you use the Laravel adapter.
+
+Before:
+
+```toml
+[dependencies]
+laravel-rust = "0.3"
+laravel-rust-apn = "0.1"
+```
+
+After:
+
+```toml
+[dependencies]
+laravel-rust = "0.4"
+laravel-rust-apn = "0.2"
+```
+
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
