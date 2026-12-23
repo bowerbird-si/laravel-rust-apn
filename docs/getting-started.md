@@ -1,6 +1,6 @@
 # Getting started
 
-Install `laravel-rust-apn` alongside Laravel for Rust 0.4:
+Install `laravel-rust-apn` alongside Laravel for Rust 0.5:
 
 ```shellscript
 cargo add laravel-rust-apn

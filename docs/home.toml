@@ -15,7 +15,7 @@ title = "Hardened HTTP/2 client"
 text = "`ApnsClient` talks HTTP/2 to APNs Production or Sandbox with redirects disabled, bounded response streaming (64 KiB default), redacted `Debug`, and typed `ApnsRejection::should_remove_token()`."
 
 [[feature]]
-title = "Laravel 0.3 notification channel"
+title = "Laravel 0.5 notification channel"
 text = "Default `laravel` feature provides the `Apn` channel and validated `ApnsRoute`, checking requests before sending or queueing; disable default features for standalone use."
 
 [[example]]
